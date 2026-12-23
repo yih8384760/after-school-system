@@ -68,8 +68,8 @@
 <div class="formrow">
 <div class="field"><label>學生姓名 *</label><input id="stuName" placeholder="例如：王小明"></div>
 <div class="field"><label>年級 *</label><select id="stuGrade"><option value="">請選擇年級</option><option>幼兒園</option><option>一年級</option><option>二年級</option><option>三年級</option><option>四年級</option><option>五年級</option><option>六年級</option><option>國中一年級</option><option>國中二年級</option><option>國中三年級</option><option>其他</option></select></div>
-<div class="field"><label>英文課</label><select id="stuEnglish"><option value="false">未上課</option><option value="true">有上課</option></select></div>
-<div class="field"><label>數學課</label><select id="stuMath"><option value="false">未上課</option><option value="true">有上課</option></select></div>
+<div class="field"><label>英文課</label><select id="stuEnglish" onchange="toggleEnglishLevel()"><option value="false">未上課</option><option value="true">有上課</option></select></div>
+<div class="field" id="englishLevelField" hidden><label>英文班別</label><select id="stuEnglishLevel" disabled><option value="">尚未分班</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>P7</option></select></div><div class="field"><label>數學課</label><select id="stuMath"><option value="false">未上課</option><option value="true">有上課</option></select></div>
 <div class="field"><label>外師課</label><select id="stuForeign"><option value="無">未上課</option><option value="45分鐘">45 分鐘</option><option value="1.5小時">1.5 小時（90 分鐘）</option><option value="1小時" hidden>1 小時（舊資料）</option></select></div>
 <div class="field"><label>家長聯絡電話（選填）</label><input id="stuPhone" placeholder="請妥善保管個資"></div>
 <div class="field"><label>備註（選填）</label><input id="stuNote" placeholder="例如：固定接送時間"></div>
@@ -80,12 +80,12 @@
 <div class="stat"><div class="k">數學課人數</div><div class="v" id="mathCount">0</div></div>
 <div class="stat"><div class="k">外師課人數</div><div class="v" id="foreignCount">0</div></div>
 </div>
-<div class="panel"><h3>📥 Excel 批次匯入學生</h3><p class="muted">支援 .xlsx 與 Excel UTF-8 CSV。第一列須為欄位名稱。相同姓名及年級預設略過，也可選擇更新原資料。</p><div class="formrow"><div class="field"><label>選擇名單檔案</label><input type="file" id="studentImport" accept=".xlsx,.csv"></div><div class="field"><label>重複資料處理</label><select id="importMode"><option value="skip">略過重複學生</option><option value="update">更新重複學生</option></select></div></div><div class="actions"><button class="primary" onclick="importStudents()">預覽並匯入</button><button class="secondary" onclick="downloadStudentTemplate()">下載 Excel CSV 範本</button></div><div id="importReport" class="muted" style="white-space:pre-wrap;margin-top:10px"></div></div><div class="panel"><div class="panelhead"><h3>全部學生名單</h3></div>
+<div class="panel"><h3>英文班級一鍵升級</h3><p>只升級指定班級目前的學生，不影響其他班級、課表或既有帳單。建議從高級數往低級數操作。</p><div id="englishPromotion" class="actions"></div></div><div class="panel"><h3>📥 Excel 批次匯入學生</h3><p class="muted">支援 .xlsx 與 Excel UTF-8 CSV。第一列須為欄位名稱。相同姓名及年級預設略過，也可選擇更新原資料。</p><div class="formrow"><div class="field"><label>選擇名單檔案</label><input type="file" id="studentImport" accept=".xlsx,.csv"></div><div class="field"><label>重複資料處理</label><select id="importMode"><option value="skip">略過重複學生</option><option value="update">更新重複學生</option></select></div></div><div class="actions"><button class="primary" onclick="importStudents()">預覽並匯入</button><button class="secondary" onclick="downloadStudentTemplate()">下載 Excel CSV 範本</button></div><div id="importReport" class="muted" style="white-space:pre-wrap;margin-top:10px"></div></div><div class="panel"><div class="panelhead"><h3>全部學生名單</h3></div>
 <div class="formrow">
 <div class="field"><label>搜尋學生</label><input id="stuSearch" placeholder="搜尋姓名、年級或備註" oninput="renderStudents()"></div>
 <div class="field"><label>依年級篩選</label><select id="stuGradeFilter" onchange="renderStudents()"><option value="全部">全部年級</option><option>幼兒園</option><option>一年級</option><option>二年級</option><option>三年級</option><option>四年級</option><option>五年級</option><option>六年級</option><option>國中一年級</option><option>國中二年級</option><option>國中三年級</option><option>其他</option></select></div>
 </div>
-<div class="tablewrap"><table><thead><tr><th>學生姓名</th><th>年級</th><th>英文課</th><th>數學課</th><th>外師課</th><th>電話</th><th>備註</th><th>操作</th></tr></thead><tbody id="stuTable"></tbody></table></div>
+<div class="field"><label>英文班別篩選</label><select id="englishLevelFilter" onchange="renderStudents()"><option value="all">全部</option><option value="none">未上課</option><option value="unset">尚未分班</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>P7</option></select></div><div class="tablewrap"><table><thead><tr><th>學生姓名</th><th>年級</th><th>英文課</th><th>數學課</th><th>外師課</th><th>電話</th><th>備註</th><th>操作</th></tr></thead><tbody id="stuTable"></tbody></table></div>
 <div class="actions"><button class="secondary" onclick="exportStudents()">下載學生名單 CSV</button></div></div>
 </section>
 
