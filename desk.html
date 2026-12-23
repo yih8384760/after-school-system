@@ -12,16 +12,16 @@
 <nav>
 <div class="navlabel">工作選單</div>
 <button class="active" data-page="home">🏠 工作總覽</button>
-<button data-page="attendance">🗓️ 寒暑假出席統計</button>
-<button data-page="students">👧 學生資料</button>
-<button data-page="files">📁 考卷與檔案連結</button>
-<button data-page="todos">✅ 待辦事項</button>
-<button data-page="notes">📝 櫃台備忘錄</button>
-<button data-page="tools">🔧 常用小工具</button>
-<button data-page="calendar">📅 行事曆</button><button data-page="alarms">⏰ 鬧鐘提醒</button><button data-page="daily">🚸 每日點名與接送</button><button data-page="contacts">☎️ 家長聯絡紀錄</button><button data-page="booking">寒暑假預約與晚餐</button><button data-page="classes">學生課程時間表</button><button data-page="folders">考卷資料夾管理</button><button data-page="handover">每日交班紀錄</button><button data-page="settings">個人化與安全</button><button data-page="payments">繳費紀錄與欠費名單</button><button data-page="finance" class="bossOnly" hidden>學費與營收管理</button><button data-page="accounts" class="bossOnly" hidden>員工帳號管理</button></nav>
+<button data-page="attendance">寒暑假出席統計</button>
+<button data-page="students">學生資料</button>
+<button data-page="files">考卷與檔案連結</button>
+<button data-page="todos">待辦事項</button>
+<button data-page="notes">櫃台備忘錄</button>
+<button data-page="tools">常用小工具</button>
+<button data-page="calendar">行事曆</button><button data-page="alarms">⏰ 鬧鐘提醒</button><button data-page="daily">🚸 每日點名與接送</button><button data-page="contacts">☎️ 家長聯絡紀錄</button><button data-page="booking">寒暑假預約與晚餐</button><button data-page="classes">學生課程時間表</button><button data-page="folders">考卷資料夾管理</button><button data-page="handover">每日交班紀錄</button><button data-page="settings">個人化與安全</button><button data-page="payments">繳費紀錄與欠費名單</button><button data-page="finance" class="bossOnly" hidden>學費與營收管理</button><button data-page="accounts" class="bossOnly" hidden>員工帳號管理</button></nav>
 <main>
 <section class="page active" id="home">
-<div class="welcome"><h2>今天辛苦了！</h2><p>這裡整理櫃台老師每天最常用的功能。</p></div>
+<div class="welcome">這裡整理櫃台老師每天最常用的功能。</div>
 <div class="stats">
 <div class="stat"><div class="k">學生總人數</div><div class="v" id="sTotal">0</div><small>目前名冊資料</small></div>
 <div class="stat"><div class="k">今日出席</div><div class="v" id="sPresent">0</div><small>依今日出席紀錄</small></div>
@@ -117,10 +117,7 @@
 <div class="welcome"><h2>常用小工具</h2><p>櫃台常用網站與資料備份。</p></div>
 <div>
 <div class="panel"><h3>🔗 常用網站</h3><div class="quick">
-<a href="https://drive.google.com/" target="_blank" rel="noopener">Google 雲端硬碟<span>管理考卷與行政檔案</span></a>
-<a href="https://calendar.google.com/" target="_blank" rel="noopener">Google 日曆<span>安排活動與重要日期</span></a>
-<a href="https://mail.google.com/" target="_blank" rel="noopener">Gmail<span>查看家長及行政郵件</span></a>
-<a href="https://www.canva.com/" target="_blank" rel="noopener">Canva<span>製作通知單與公告</span></a>
+<a href="https://chat.line.biz/U61a29cdef4578daa2cd86bf1a8d1d821" target="_blank" rel="noopener">官方line<span>查看家長及行政郵件</span></a>
 </div></div></div>
 <div class="panel bossOnly" hidden><h3>📦 資料備份</h3><p class="muted">將本機儲存的學生名冊、出席紀錄、檔案連結、待辦及備忘錄匯出成 JSON 檔案。</p><div class="actions"><button class="primary" onclick="backupData()">匯出全部資料</button><label class="secondary tiny" style="display:inline-block">匯入備份<input type="file" accept=".json,application/json" onchange="restoreData(event)" style="display:none"></label></div></div>
 </section>
