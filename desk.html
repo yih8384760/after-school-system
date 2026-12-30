@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>安親班櫃台小幫手 V5.2.8</title>
+<title>安親班櫃台小幫手 V5.2.9</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="head"><div class="brand"><h1>📚 安親班櫃台小幫手 V5.2.8</h1><p>日常行政、出席統計與教學檔案，一個頁面快速管理</p></div><div class="date" id="today"></div></div></header>
+<header><div class="head"><div class="brand"><h1>📚 安親班櫃台小幫手 V5.2.9</h1><p>日常行政、出席統計與教學檔案，一個頁面快速管理</p></div><div class="date" id="today"></div></div></header>
 <div class="layout">
 <nav>
 <div class="navlabel">工作選單</div>
@@ -16,6 +16,7 @@
 <button data-page="students">👧 學生資料</button>
 <button data-page="files">📁 行政文件</button>
 <button data-page="todos">✅ 待辦事項</button>
+<button data-page="deskWork529">📋 常用事務與注意事項</button>
 <button data-page="notes">📝 櫃台備忘錄</button>
 <button data-page="tools">🔧 常用小工具</button>
 <button data-page="calendar">📅 行事曆</button><button data-page="alarms">⏰ 鬧鐘提醒</button><button data-page="daily">🚸 每日點名與接送</button><button data-page="booking">寒暑假出席管理</button><button data-page="meal">🍱 每日晚餐管理</button><button data-page="classes">學生課程時間表</button><button data-page="folders">考卷資料夾管理</button><button data-page="handover">每日交班紀錄</button><button data-page="settings">個人化與安全</button><button data-page="payments">繳費紀錄與欠費名單</button><button data-page="finance" class="bossOnly" hidden>學費與營收管理</button><button data-page="accounts" class="bossOnly" hidden>員工帳號管理</button></nav>
@@ -34,9 +35,11 @@
 <button onclick="go('files')">📁 行政文件<span>開啟 Google 雲端硬碟連結</span></button>
 <button onclick="go('students')">👧 學生名冊<span>新增、查詢學生資料</span></button>
 <button onclick="go('todos')">✅ 今日待辦<span>記錄要聯絡或處理的事情</span></button>
+<button onclick="openTodayWork529()">📋 常用事務與注意事項<span>工作手冊與當日交代</span></button>
 </div></div>
 <div class="panel"><h3>📌 櫃台小提醒</h3><div class="notice">• 每天確認學生到班、請假及接送狀況。<br>• 寒暑假開始前，先確認家長回覆的出席日期。<br>• 考卷檔案建議依年級、科目及學期分類。<br>• 定期備份資料，避免更換裝置後遺失。</div></div>
 </div>
+<div class="panel"><div class="panelhead"><h3>📌 今日注意事項</h3><button class="secondary" onclick="openTodayWork529()">查看／新增</button></div><p id="homeWorkCount529" class="muted"></p><div id="homeWorkList529" class="filelist"></div></div>
 <div class="panel"><h3>📅 今日出席摘要</h3><p id="extraSummary" class="muted"></p><div id="todaySummary" class="muted">尚無今日紀錄。</div></div>
 </section>
 
@@ -73,6 +76,8 @@
 <div class="field"><label>外師課</label><select id="stuForeign"><option value="無">未上課</option><option value="45分鐘">45 分鐘</option><option value="1.5小時">1.5 小時（90 分鐘）</option><option value="1小時" hidden>1 小時（舊資料）</option></select></div>
 <div class="field"><label>家長聯絡電話（選填）</label><input id="stuPhone" placeholder="請妥善保管個資"></div>
 <div class="field"><label>備註（選填）</label><input id="stuNote" placeholder="例如：固定接送時間"></div>
+<div class="field"><label for="stuParentLevel529">家長互動狀況（內部）</label><select id="stuParentLevel529"><option value="">尚未評估</option><option>互動良好</option><option>一般</option><option>需特別留意</option></select></div>
+<div class="field"><label for="stuParentNote529">家長溝通與注意事項（內部）</label><textarea id="stuParentNote529" rows="3" maxlength="1000" placeholder="例如：偏好以 LINE 聯繫、對帳單明細較在意"></textarea><small>建議記錄實際溝通情形與處理方式；僅供授權老師工作使用。</small></div>
 </div><fieldset id="stuOffDays" style="margin:12px 0;padding:12px;border:1px solid #dce2ea;border-radius:8px"><legend>每週固定不進班</legend><div style="display:flex;flex-wrap:wrap;gap:14px"><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="1" style="width:auto">星期一</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="2" style="width:auto">星期二</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="3" style="width:auto">星期三</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="4" style="width:auto">星期四</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="5" style="width:auto">星期五</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="6" style="width:auto">星期六</label><label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" value="0" style="width:auto">星期日</label></div><small>未勾選表示無固定不進班日；適用所有日期類別，已儲存點名優先。</small></fieldset><div class="actions"><button class="primary" id="studentSaveBtn" onclick="addStudent()">新增學生</button><button class="secondary" id="studentCancelBtn" onclick="resetStudentForm()" style="display:none">取消修改</button></div></div>
 <div class="stats">
 <div class="stat"><div class="k">學生總人數</div><div class="v" id="stuCount">0</div></div>
@@ -82,10 +87,10 @@
 </div>
 <div class="panel"><h3>英文班級一鍵升級</h3><p>只升級指定班級目前的學生，不影響其他班級、課表或既有帳單。建議從高級數往低級數操作。</p><div id="englishPromotion" class="actions"></div></div><div class="panel"><h3>📥 Excel 批次匯入學生</h3><p class="muted">支援 .xlsx 與 Excel UTF-8 CSV。第一列須為欄位名稱。相同姓名及年級預設略過，也可選擇更新原資料。</p><div class="formrow"><div class="field"><label>選擇名單檔案</label><input type="file" id="studentImport" accept=".xlsx,.csv"></div><div class="field"><label>重複資料處理</label><select id="importMode"><option value="skip">略過重複學生</option><option value="update">更新重複學生</option></select></div></div><div class="actions"><button class="primary" onclick="importStudents()">預覽並匯入</button><button class="secondary" onclick="downloadStudentTemplate()">下載 Excel 範本 (.xlsx)</button></div><div id="importReport" class="muted" style="white-space:pre-wrap;margin-top:10px"></div></div><div class="panel"><div class="panelhead"><h3>全部學生名單</h3></div>
 <div class="formrow">
-<div class="field"><label>搜尋學生</label><input id="stuSearch" placeholder="搜尋姓名、年級或備註" oninput="renderStudents()"></div>
+<div class="field"><label>搜尋學生</label><input id="stuSearch" placeholder="搜尋姓名、年級、學生或家長備註" oninput="renderStudents()"></div>
 <div class="field"><label>依年級篩選</label><select id="stuGradeFilter" onchange="renderStudents()"><option value="全部">全部年級</option><option>幼兒園</option><option>一年級</option><option>二年級</option><option>三年級</option><option>四年級</option><option>五年級</option><option>六年級</option><option>國中一年級</option><option>國中二年級</option><option>國中三年級</option><option>其他</option></select></div>
 </div>
-<div class="field"><label>英文班別篩選</label><select id="englishLevelFilter" onchange="renderStudents()"><option value="all">全部</option><option value="none">未上課</option><option value="unset">尚未分班</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>P7</option></select></div><div class="tablewrap"><table><thead><tr><th>學生姓名</th><th>年級</th><th>英文課</th><th>數學課</th><th>外師課</th><th>電話</th><th>備註</th><th>操作</th></tr></thead><tbody id="stuTable"></tbody></table></div>
+<div class="field"><label for="stuParentFilter529">家長互動狀況篩選</label><select id="stuParentFilter529" onchange="renderStudents()"><option>全部</option><option>互動良好</option><option>一般</option><option>需特別留意</option><option>尚未記錄</option><option>未分類</option></select></div><div class="field"><label>英文班別篩選</label><select id="englishLevelFilter" onchange="renderStudents()"><option value="all">全部</option><option value="none">未上課</option><option value="unset">尚未分班</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>P7</option></select></div><div class="tablewrap"><table><thead><tr><th>學生姓名</th><th>年級</th><th>英文課</th><th>數學課</th><th>外師課</th><th>電話</th><th>備註</th><th>家長互動備註</th><th>操作</th></tr></thead><tbody id="stuTable"></tbody></table></div>
 <div class="actions"><button onclick="promoteGrades()">全校年級一鍵升級</button><button onclick="manageGroups()">自訂課程班別</button><button class="secondary" onclick="exportStudents()">下載學生名單 Excel (.xlsx)</button></div></div>
 </section>
 
@@ -103,6 +108,50 @@
 <div class="welcome"><h2>待辦事項</h2><p>追蹤家長聯絡、收費提醒、教材準備及行政工作。</p></div>
 <div class="panel"><h3>新增待辦</h3><div class="formrow"><div class="field"><label>待辦內容</label><input id="todoText" placeholder="例如：提醒家長繳交資料"></div><div class="field"><label>期限</label><input id="todoDate" type="date"></div></div><button class="primary" onclick="addTodo()">新增待辦</button></div>
 <div class="panel"><h3>待辦清單</h3><div id="todoList"></div></div>
+</section>
+
+<section class="page" id="deskWork529">
+<div class="welcome"><h2>安親班常用事務與注意事項</h2><p>常用事務做為固定工作手冊；每日注意事項依日期管理，重要交代不漏接。</p></div>
+<div class="panel">
+<div class="panelhead"><h3>📌 每日注意事項</h3><button class="secondary" onclick="workToday529()">今天</button></div>
+<div class="formrow">
+<div class="field"><label for="workDate529">紀錄日期</label><input id="workDate529" type="date" onchange="changeWorkDate529()"></div>
+<div class="field"><label for="workHistory529">歷史紀錄</label><select id="workHistory529" onchange="pickWorkHistory529()"><option value="">快速查看有紀錄的日期</option></select></div>
+</div>
+<input type="hidden" id="workId529">
+<div class="formrow">
+<div class="field"><label for="workTitle529">注意事項名稱 *</label><input id="workTitle529" maxlength="100" placeholder="例如：今天接送時間臨時更改"></div>
+<div class="field"><label for="workPriority529">重要程度</label><select id="workPriority529"><option>一般</option><option>重要</option></select></div>
+</div>
+<div class="field"><label for="workNote529">詳細注意事項</label><textarea id="workNote529" rows="4" maxlength="6100" placeholder="輸入今日交代、處理方式、須特別確認的事情"></textarea></div>
+<div class="actions"><button class="primary" id="workSave529" onclick="saveDailyWork529()">新增注意事項</button><button class="secondary" onclick="clearDailyWork529()">清空／取消修改</button></div>
+</div>
+<div class="panel">
+<div class="panelhead"><h3>當日注意事項清單</h3><select id="workFilter529" onchange="renderDailyWork529()" style="width:auto"><option>全部</option><option>未完成</option><option>已完成</option></select></div>
+<p class="muted" id="workSummary529"></p><div id="workList529" class="filelist"></div>
+</div>
+<div class="panel">
+<div class="panelhead"><h3>📋 安親班常用事務（SOP）</h3><button class="secondary" onclick="seedSops529()">加入常用範例</button></div>
+<p class="muted">可自行新增、修改每項事務的處理步驟及注意事項；選擇「帶入當日」可複製到上方每日表單。</p>
+<input type="hidden" id="sopId529">
+<div class="formrow">
+<div class="field"><label for="sopTitle529">事務名稱 *</label><input id="sopTitle529" maxlength="100" placeholder="例如：放學接送確認"></div>
+<div class="field"><label for="sopCategory529">事務分類</label><select id="sopCategory529"><option>點名與接送</option><option>課務</option><option>餐點</option><option>收費</option><option>行政文件</option><option>環境與安全</option><option>其他</option></select></div>
+</div>
+<div class="grid2">
+<div class="field"><label for="sopSteps529">處理步驟</label><textarea id="sopSteps529" rows="4" maxlength="3000" placeholder="1. 確認事項&#10;2. 完成工作&#10;3. 記錄結果"></textarea></div>
+<div class="field"><label for="sopNote529">注意事項</label><textarea id="sopNote529" rows="4" maxlength="3000" placeholder="這項工作需要特別留意什麼？"></textarea></div>
+</div>
+<div class="actions"><button class="primary" id="sopSave529" onclick="saveSop529()">新增常用事務</button><button class="secondary" onclick="clearSop529()">清空／取消修改</button></div>
+</div>
+<div class="panel">
+<div class="panelhead"><h3>常用事務清單</h3></div>
+<div class="formrow">
+<div class="field"><label for="sopSearch529">搜尋事務</label><input id="sopSearch529" oninput="renderSops529()" placeholder="搜尋名稱、步驟、注意事項"></div>
+<div class="field"><label for="sopFilter529">事務分類</label><select id="sopFilter529" onchange="renderSops529()"><option>全部</option><option>點名與接送</option><option>課務</option><option>餐點</option><option>收費</option><option>行政文件</option><option>環境與安全</option><option>其他</option></select></div>
+</div>
+<div id="sopList529" class="filelist"></div>
+</div>
 </section>
 
 <section class="page" id="notes">
@@ -126,5 +175,5 @@
 <section class="page" id="alarms"><div class="welcome"><h2>鬧鐘提醒</h2><p>設定接送、點名、上課及下課提醒。</p></div><div class="panel"><h3>新增／修改鬧鐘</h3><input type="hidden" id="alarmId"><div class="formrow"><div class="field"><label>提醒名稱</label><input id="alarmName" placeholder="例如：提醒學生準備上英文課"></div><div class="field"><label>首次提醒日期及時間</label><input type="datetime-local" id="alarmTime"></div><div class="field"><label>重複方式</label><select id="alarmRepeat"><option value="once">僅一次</option><option value="daily">每天</option><option value="weekdays">週一至週五</option><option value="weekly">每週</option></select></div></div><div class="actions"><button class="primary" onclick="saveAlarm()">儲存鬧鐘</button><button class="secondary" onclick="clearAlarm()">清空表單</button></div></div><div class="panel"><h3>鬧鐘清單</h3><div id="alarmList"></div></div><div class="panel"><h3>提醒設定</h3><div class="actions"><button class="primary" onclick="enableAlerts()">啟用桌面通知與鈴聲</button><button class="secondary" onclick="testAlert()">測試提醒</button></div><p id="alertStatus" class="muted"></p><p class="muted">請保持網頁開啟、電腦不休眠。瀏覽器可能限制背景提醒或桌面通知；關閉網頁時不會準時響鈴。</p></div></section>
 <section class="page" id="daily"><div class="welcome"><h2>每日點名與接送</h2><p>選擇日期，一次完成全班點名及接送登記。</p></div><div class="panel"><div class="formrow"><div class="field"><label>日期</label><input id="dailyDate" type="date" onchange="renderDaily()"></div><div class="field"><label>假期類別</label><select id="dailySeason"><option>平日</option><option>寒假</option><option>暑假</option></select></div></div><div class="actions"><button class="secondary" onclick="bulkPresent()">全部標記進班（尚未登記者）</button><button class="primary" onclick="saveDaily()">儲存全部紀錄</button></div><p class="muted" id="dailySummary"></p><div class="tablewrap"><table><thead><tr><th>學生</th><th>年級</th><th>進班狀態</th><th>接送狀態</th><th>接送人／備註</th></tr></thead><tbody id="dailyRows"></tbody></table></div></div></section>
 <section class="page" id="booking"><div class="welcome"><h2>寒暑假出席管理</h2><p>一次設定整段假期的預計出席；實際進班請使用每日點名。</p></div><div class="panel"><label>假期</label><select id="bookSeason" onchange="renderBooking()"><option>寒假</option><option>暑假</option></select><label>開始日期</label><input type="date" id="bookDate" onchange="renderBooking()"><label>結束日期（空白代表同一天）</label><input type="date" id="bookEnd" onchange="renderBooking()"><label><input type="checkbox" id="bookWeekdays" checked style="width:auto" onchange="renderBooking()"> 僅週一至週五</label><p id="bookSummary"></p><button onclick="bookAll('到班')">全部設定預計進班</button> <button onclick="bookAll('不到班')">全部設定預計未進班</button><div class="tablewrap"><table><thead><tr><th>學生</th><th>期間既有紀錄</th><th>批次設定</th></tr></thead><tbody id="bookRows"></tbody></table></div><button class="primary" onclick="saveBooking()">儲存期間出席設定</button> <button onclick="exportBooking527()">下載期間出席 Excel</button><p id="bookStatus" role="status"></p><p>不變更代表保留原紀錄；可選單日修改例外。批次設定不會修改晚餐或實際點名。</p></div></section><section class="page" id="meal"><div class="welcome"><h2>每日晚餐管理</h2><p>每日獨立登記餐費，不需要先設定寒暑假出席。</p></div><div class="panel"><label>訂餐日期</label><input type="date" id="mealDate" onchange="changeMealDate()"><div class="formrow"><label>統一餐價（元）<input id="mealBulk" type="number" min="0" step="1"></label></div><button onclick="mealFill()">批次填入已訂餐學生</button> <button onclick="mealAll()">全部標記訂餐（尚未確認者）</button><p id="mealSummary" role="status"></p><div class="tablewrap"><table><thead><tr><th>學生</th><th>年級</th><th>訂餐狀態</th><th>價格（元）</th></tr></thead><tbody id="mealRows" oninput="mealChanged()" onchange="mealChanged()"></tbody></table></div><button class="primary" onclick="saveMeal()">儲存當日晚餐</button> <button onclick="mealExport(false)">下載當日 Excel</button><p id="mealStatus" role="status"></p></div><div class="panel"><h3>每月晚餐統計</h3><label>月份</label><input type="month" id="mealMonth" onchange="renderMealMonth()"><p id="mealMonthSummary"></p><div class="tablewrap"><table><thead><tr><th>學生</th><th>份數</th><th>已填餐費</th><th>未填價格</th></tr></thead><tbody id="mealMonthRows"></tbody></table></div><button onclick="mealExport(true)">下載每月 Excel（含明細）</button></div></section><section class="page" id="classes"><div class="welcome"><h2>學生課程時間表</h2></div><div class="panel"><input type="hidden" id="classId"><label>學生</label><select id="classStudent"></select><label>課程</label><select id="classSubject"><option>英文</option><option>數學</option><option>外師課</option></select><label>星期</label><select id="classDay"><option value="0">星期日</option><option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option><option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option></select><label>上課時間</label><input type="time" id="classStart"><label>下課時間</label><input type="time" id="classEnd"><label><input type="checkbox" id="classAlert" checked style="width:auto"> 上下課提醒</label><div class="actions"><button class="primary" onclick="saveClass()">儲存課程</button><button class="secondary" onclick="clearClass()">清空</button><button class="secondary" onclick="enableAlerts()">啟用鈴聲</button></div><div id="classList"></div></div></section><section class="page" id="folders"><div class="welcome"><h2>考卷資料夾管理</h2></div><div class="panel"><label>名稱</label><input id="folderName"><label>HTTPS 雲端資料夾連結</label><input id="folderPath" placeholder="https://drive.google.com/..."><button class="primary" onclick="saveFolder()">新增資料夾</button><div id="folderList"></div></div></section><section class="page" id="handover"><div class="welcome"><h2>每日交班紀錄</h2></div><div class="panel"><label>日期</label><input type="date" id="shiftDate" onchange="renderShift()"><label>交班老師</label><input id="shiftTeacher"><label>交班事項</label><textarea id="shiftText"></textarea><button class="primary" id="shiftSaveBtn" onclick="saveShift()">儲存當日交班</button><button class="danger" onclick="deleteShift()">刪除當日紀錄</button><p id="shiftStatus" role="status" aria-live="polite"></p></div></section><section class="page" id="settings"><div class="welcome"><h2>個人化與安全</h2><button class="bossOnly" hidden onclick="showAudit()">查看操作歷史 Excel</button><label><input type="checkbox" id="autoSync52" style="width:auto"> 自動同步（僅在總覽頁，每30秒）</label></div><div class="panel"><label>系統名稱</label><input id="customTitle"><label>主題</label><select id="customTheme"><option value="blue">藍色</option><option value="green">綠色</option><option value="purple">紫色</option></select><label>字體</label><select id="customFont"><option>15</option><option>17</option><option>19</option></select><button class="primary" onclick="savePrefs()">儲存外觀</button><hr><button class="secondary" onclick="changePassword()">變更密碼</button> <button class="secondary" onclick="lockDesk()">立即鎖定</button><p>閒置 10 分鐘自動鎖定。鎖定時不顯示提醒。</p><hr><p>可選用 SQL 排程每日備份，保留 30 天。</p><button class="secondary bossOnly" hidden onclick="apiPost('/api/backup',{});toast('備份完成')">立即備份</button></div></section><section class="page" id="payments"><div class="welcome"><h2>繳費紀錄與欠費名單</h2><p>依老闆建立的帳單收款；不得超收。欠費指尚未繳清，非逾期判定。</p></div><div class="panel"><div class="formrow"><label>月份<input type="month" id="payMonth" onchange="renderPayments()"></label><label>篩選<select id="payFilter" onchange="renderPayments()"><option value="all">全部</option><option value="due">欠費名單</option><option value="paid">已繳清</option></select></label><label>姓名搜尋<input id="paySearch" oninput="renderPayments()"></label></div><button class="secondary" onclick="openPayments()">重新整理</button><button onclick="exportPayments(false)">繳費 Excel</button> <button onclick="exportPayments(true)">欠費 Excel</button><div id="payRows"></div></div></section><section class="page" id="finance"><div class="welcome"><h2>學費與營收管理</h2><p>金額以新台幣整元計算；收費標準由老闆自行設定。</p></div><div class="panel"><h3>收費標準</h3><div id="rateFields" class="formrow"></div><button class="primary" onclick="saveRates()">儲存收費標準</button></div><div class="panel"><h3>每月學生學費</h3><label>月份</label><input type="month" id="billMonth" onchange="renderBills()"><label>學生</label><select id="billStudent" onchange="loadBill()"></select><div class="formrow"><label>晚餐總額（留空按預設單價）<input id="billDinner" type="number" min="0"></label><label>晚餐份數<input id="billDays" type="number" min="0" value="0"></label><label>其他費用<input id="billExtra" type="number" min="0" value="0"></label><label>折扣／減免<input id="billDiscount" type="number" min="0" value="0"></label><label>累計已繳<input id="billPaid" type="number" min="0" value="0"></label></div><button class="secondary" onclick="previewBill()">試算</button> <button class="primary" onclick="saveBill()">儲存／更新帳單</button> <button onclick="useDinner()">帶入當月實際晚餐</button> <button onclick="batchBills()">批次建立缺少的帳單</button><p id="billPreview"></p></div><div class="panel"><h3>當月帳單與欠費</h3><p id="billSummary"></p><div id="billList"></div><button class="secondary" onclick="exportBills()">匯出當月 Excel</button></div></section><section class="page" id="accounts"><div class="panel"><h2>員工帳號管理</h2><p>新增、重設及停用帳號請依 README 在 Supabase Dashboard 操作。</p><div id="employeeList"></div></div></section><div id="reminderOverlay" style="display:none;position:fixed;inset:0;background:#17243b88;z-index:100;align-items:center;justify-content:center;padding:20px"><div class="panel" style="width:min(480px,100%);margin:0"><h2>⏰ 時間到了！</h2><div id="reminderText" style="white-space:pre-wrap"></div><div class="actions"><button class="primary" onclick="dismissAlert()">確認／停止鈴聲</button></div></div></div></main></div><div id="toast"></div>
-<script src="config.js"></script><script src="cloud-v520.js"></script><script>try{rpc("me");let s=document.createElement("script");s.src="app.js?v=528";s.onerror=()=>alert("V5.2.8 程式載入失敗，請確認 app.js 已上傳");document.body.append(s)}catch(e){sessionStorage.removeItem(sessionKey);location.replace("index.html")}</script>
+<script src="config.js"></script><script src="cloud-v520.js"></script><script>try{rpc("me");let s=document.createElement("script");s.src="app.js?v=529";s.onerror=()=>alert("V5.2.9 程式載入失敗，請確認 app.js 已上傳");document.body.append(s)}catch(e){sessionStorage.removeItem(sessionKey);location.replace("index.html")}</script>
 </body></html>

@@ -19,18 +19,21 @@ function scheduledOff524(s,day){return !!s&&active52(s)&&offDays524(s).includes(
 function setOffDays524(s){document.querySelectorAll('#stuOffDays input').forEach(x=>x.checked=offDays524(s).includes(Number(x.value)));}
 function resetStudentForm(){
  setOffDays524(null);
- ['stuEditId','stuName','stuPhone','stuNote'].forEach(k=>document.getElementById(k).value='');
+ ['stuEditId','stuName','stuPhone','stuNote','stuParentNote529'].forEach(k=>document.getElementById(k).value='');
+ el('stuParentLevel529').value='';
  stuStatus.value='在學';stuGroups.value='';stuGrade.value='';stuEnglish.value='false';toggleEnglishLevel();stuMath.value='false';stuForeign.value='無';
  studentFormTitle.textContent='新增學生';studentSaveBtn.textContent='新增學生';studentCancelBtn.style.display='none';
 }
 function addStudent(){
  let name=stuName.value.trim(),grade=stuGrade.value,id=Number(stuEditId.value);
  if(!name||!grade)return toast('請填寫姓名及年級');
+ const parent=parentCare529({parentCare529:{level:el('stuParentLevel529').value,note:el('stuParentNote529').value.trim()}});
+ if(parent.note.length>1000)return toast('家長備註限 1000 字');
  if(data.students.some(s=>s.name===name&&s.id!==id))return toast('已有同名學生，請確認');
- let record={name,grade,offDays:[...document.querySelectorAll('#stuOffDays input:checked')].map(x=>Number(x.value)),status:stuStatus.value,groups:stuGroups.value.split(',').map(x=>x.trim()).filter(Boolean),english:stuEnglish.value==='true',englishLevel:stuEnglish.value==='true'?stuEnglishLevel.value:'',math:stuMath.value==='true',foreign:stuForeign.value,phone:stuPhone.value.trim(),note:stuNote.value.trim()};
+ let record={name,grade,offDays:[...document.querySelectorAll('#stuOffDays input:checked')].map(x=>Number(x.value)),status:stuStatus.value,groups:stuGroups.value.split(',').map(x=>x.trim()).filter(Boolean),english:stuEnglish.value==='true',englishLevel:stuEnglish.value==='true'?stuEnglishLevel.value:'',math:stuMath.value==='true',foreign:stuForeign.value,phone:stuPhone.value.trim(),note:stuNote.value.trim(),parentCare529:parent};
  if(id){let s=data.students.find(x=>x.id===id);if(!s)return toast('找不到學生資料');Object.assign(s,record)}
  else data.students.push({id:Date.now(),...record});
- resetStudentForm();save();toast(id?'學生資料已修改':'學生已新增');
+ save();resetStudentForm();toast(id?'學生資料已修改':'學生已新增');
 }
 function editStudent(id){
  let s=data.students.find(x=>x.id===id);if(!s)return;
@@ -38,6 +41,7 @@ function editStudent(id){
  if(stuGrade.value!==s.grade){stuGrade.add(new Option(s.grade,s.grade));stuGrade.value=s.grade}
  stuEnglish.value=String(!!s.english);toggleEnglishLevel();stuEnglishLevel.value=englishLevel(s);stuMath.value=String(!!s.math);stuForeign.value=s.foreign||'無';
  stuPhone.value=s.phone||'';stuNote.value=s.note||'';setOffDays524(s);
+ const parent=parentCare529(s);el('stuParentLevel529').value=parent.level;el('stuParentNote529').value=parent.note;
  studentFormTitle.textContent='修改學生資料';studentSaveBtn.textContent='儲存修改';studentCancelBtn.style.display='inline-block';
  document.getElementById('students').scrollIntoView({behavior:'smooth'});
 }
@@ -49,12 +53,12 @@ function delStudent(id){
 }
 function renderStudents(){
  let q=(stuSearch.value||'').toLowerCase(),g=stuGradeFilter.value;
- let ef=englishLevelFilter.value;let a=data.students.filter(s=>(s.name+s.grade+(s.note||'')+englishLevel(s)).toLowerCase().includes(q)&&(g==='全部'||s.grade===g)&&(ef==='all'||ef==='none'&&!s.english||ef==='unset'&&s.english&&!englishLevel(s)||ef===englishLevel(s)));englishPromotion.innerHTML=Array.from({length:7},(_,i)=>{let l='P'+(i+1),n=data.students.filter(s=>englishLevel(s)===l).length;return `<button class="secondary" ${i===6||!n?'disabled':''} onclick="promoteEnglish('${l}')">${l}班 ${n}人｜${i===6?'最高級數':'升至 P'+(i+2)}</button>`}).join('');
+ let ef=englishLevelFilter.value,pf=el('stuParentFilter529').value;let a=data.students.filter(s=>{const p=parentCare529(s);return (s.name+s.grade+(s.note||'')+englishLevel(s)+p.level+p.note).toLowerCase().includes(q)&&(g==='全部'||s.grade===g)&&(ef==='all'||ef==='none'&&!s.english||ef==='unset'&&s.english&&!englishLevel(s)||ef===englishLevel(s))&&(pf==='全部'||(pf==='尚未記錄'?!p.level&&!p.note:pf==='未分類'?!p.level&&!!p.note:p.level===pf));});englishPromotion.innerHTML=Array.from({length:7},(_,i)=>{let l='P'+(i+1),n=data.students.filter(s=>englishLevel(s)===l).length;return `<button class="secondary" ${i===6||!n?'disabled':''} onclick="promoteEnglish('${l}')">${l}班 ${n}人｜${i===6?'最高級數':'升至 P'+(i+2)}</button>`}).join('');
  stuCount.textContent=data.students.length;
  englishCount.textContent=data.students.filter(s=>s.english).length;
  mathCount.textContent=data.students.filter(s=>s.math).length;
  foreignCount.textContent=data.students.filter(s=>s.foreign&&s.foreign!=='無').length;
- stuTable.innerHTML=a.length?a.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.grade)}<small>${esc(s.status||'在學')} ${esc((s.groups||[]).join('、'))}</small></td><td><span class="pill ${s.english?'':'no'}">${s.english?(englishLevel(s)||'有／尚未分班'):'無'}</span></td><td><span class="pill ${s.math?'':'no'}">${s.math?'有':'無'}</span></td><td><span class="pill ${s.foreign&&s.foreign!=='無'?'':'no'}">${esc(s.foreign||'無')}</span></td><td>${esc(s.phone||'')}</td><td>${esc(s.note||'')}${offDays524(s).length?'<small>固定未進班：'+offDays524(s).map(n=>'週'+weekdayNames524[n]).join('、')+'</small>':''}</td><td><div class="right"><button class="secondary tiny" onclick="editStudent(${Number(s.id)})">修改</button><button class="danger tiny" onclick="delStudent(${Number(s.id)})">刪除</button></div></td></tr>`).join(''):'<tr><td colspan="8" class="empty">目前沒有符合條件的學生</td></tr>';
+ stuTable.innerHTML=a.length?a.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.grade)}<small>${esc(s.status||'在學')} ${esc((s.groups||[]).join('、'))}</small></td><td><span class="pill ${s.english?'':'no'}">${s.english?(englishLevel(s)||'有／尚未分班'):'無'}</span></td><td><span class="pill ${s.math?'':'no'}">${s.math?'有':'無'}</span></td><td><span class="pill ${s.foreign&&s.foreign!=='無'?'':'no'}">${esc(s.foreign||'無')}</span></td><td>${esc(s.phone||'')}</td><td>${esc(s.note||'')}${offDays524(s).length?'<small>固定未進班：'+offDays524(s).map(n=>'週'+weekdayNames524[n]).join('、')+'</small>':''}</td><td>${parentCell529(s)}</td><td><div class="right"><button class="secondary tiny" onclick="editStudent(${Number(s.id)})">修改</button><button class="danger tiny" onclick="delStudent(${Number(s.id)})">刪除</button></div></td></tr>`).join(''):'<tr><td colspan="9" class="empty">目前沒有符合條件的學生</td></tr>';
  let selected=attStudent.value;
  attStudent.innerHTML=data.students.map(s=>`<option value="${Number(s.id)}">${esc(s.name)}${s.grade?'｜'+esc(s.grade):''}</option>`).join('');
  if(!data.students.length)attStudent.innerHTML='<option value="">請先新增學生</option>';
@@ -110,7 +114,7 @@ function saveMemo(){data.memo=memo.value;save();memoStatus.textContent='已儲�
 function backupData(){if(!identity.boss)return;download(JSON.stringify(data,null,2),'安親班櫃台資料備份.json','application/json')}
 function restoreData(e){if(!identity.boss)return;let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.students||!d.attendance||!d.files||!d.todos)throw 0;if(confirm('匯入會覆蓋目前資料，確定繼續？')){data=d;save();memo.value=data.memo||'';toast('備份匯入成功')}}catch{toast('檔案格式不正確')}e.target.value=''};r.readAsText(f)}
 function download(content,name,type){let b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
-function refresh(){initV3();renderV3();renderDaily();renderSchedule();renderStudents();renderAttendance();renderFiles();renderTodos();document.getElementById('sTotal').textContent=data.students.length;let today=localDay(new Date()),a=data.attendance.filter(x=>x.date===today);document.getElementById('sPresent').textContent=a.filter(x=>x.status==='出席').length;document.getElementById('sLeave').textContent=a.filter(x=>x.status==='請假').length;document.getElementById('sTodo').textContent=data.todos.filter(x=>!x.done).length;document.getElementById('todaySummary').textContent=a.length?`今日共登記 ${a.length} 人：出席 ${a.filter(x=>x.status==='出席').length} 人、請假 ${a.filter(x=>x.status==='請假').length} 人、未到 ${a.filter(x=>x.status==='未到').length} 人。`:'尚無今日紀錄。'}
+function refresh(){initV3();renderV3();renderDaily();renderSchedule();renderStudents();renderAttendance();renderFiles();renderTodos();renderWork529();document.getElementById('sTotal').textContent=data.students.length;let today=localDay(new Date()),a=data.attendance.filter(x=>x.date===today);document.getElementById('sPresent').textContent=a.filter(x=>x.status==='出席').length;document.getElementById('sLeave').textContent=a.filter(x=>x.status==='請假').length;document.getElementById('sTodo').textContent=data.todos.filter(x=>!x.done).length;document.getElementById('todaySummary').textContent=a.length?`今日共登記 ${a.length} 人：出席 ${a.filter(x=>x.status==='出席').length} 人、請假 ${a.filter(x=>x.status==='請假').length} 人、未到 ${a.filter(x=>x.status==='未到').length} 人。`:'尚無今日紀錄。'}
 
 const el=id=>document.getElementById(id);let month=new Date();month.setDate(1);let audioCtx=null,ringTimer=null,alertQueue=[];
 function initSchedule(){data.events=Array.isArray(data.events)?data.events:[];data.alarms=Array.isArray(data.alarms)?data.alarms:[];}
@@ -191,7 +195,7 @@ function renderShift(){initV3();let r=data.shifts.find(x=>x.date===el('shiftDate
 function writeShift(remove=false){let date=el('shiftDate').value,teacher=el('shiftTeacher').value,text=el('shiftText').value; if(!date||(!remove&&!text.trim()))return shiftStatus('請填寫日期及交班事項');let btn=el('shiftSaveBtn');btn.disabled=true;try{initV3();let next={...data,shifts:data.shifts.filter(x=>x.date!==date)};if(!remove)next.shifts.push({date,teacher,text});cloudPost('/api/data',next);data=next;try{data=loadData();initV3();renderShift();let r=data.shifts.find(x=>x.date===date);if(remove?!!r:(!r||r.teacher!==teacher||r.text!==text))throw Error('雲端紀錄與本次操作不一致');shiftStatus(remove?'已刪除當日紀錄（雲端確認）':'已儲存當日交班（雲端確認）',true);toast(remove?'已刪除':'交班已儲存')}catch(e){shiftStatus('已送出，但無法確認最新雲端紀錄：'+e.message)}}catch(e){shiftStatus('儲存失敗：'+e.message+'。請先複製交班內容，再重新整理。');el('shiftTeacher').value=teacher;el('shiftText').value=text}finally{btn.disabled=false}}
 function saveShift(){writeShift()}
 function deleteShift(){if(confirm('刪除當日交班？'))writeShift(true)}
-function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.title||'安親班櫃台小幫手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value+' V5.2.8';document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
+function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.title||'安親班櫃台小幫手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value+' V5.2.9';document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
 function savePrefs(){localStorage.setItem("desk-prefs-"+session.user.id,JSON.stringify({title:customTitle.value.trim(),theme:customTheme.value,font:customFont.value}));applyPrefs()}
 function apiPost(path,obj){return cloudPost(path,obj)}
 function changePassword(){let old=prompt('目前密碼'),password=prompt('新密碼（至少 8 字元）');if(old===null||password===null)return;try{apiPost('/api/password',{old,password});lockDesk()}catch(e){alert(e.message)}}
@@ -258,3 +262,160 @@ function renderMealMonth(){let {groups}=mealMonthly();mealMonthRows.innerHTML=gr
 function mealExport(monthly){if(mealDirty526&&!confirm('尚未儲存，僅匯出已儲存資料？'))return;let {rows,groups}=mealMonthly();if(!monthly)rows=data.bookings.filter(r=>r.date===mealDay526&&r.dinner==='訂餐');let out=[['日期','學生','訂餐','價格'],...rows.map(r=>[r.date,name52(r.sid),r.dinner,r.price??'未填'])];if(monthly)out.push([],['每月統計','份數','已填餐費','未填價格'],...groups.map(x=>[name52(x.sid),x.count,x.total,x.missing]));downloadStudentXlsx(out,`晚餐_${monthly?mealMonth.value:mealDay526}.xlsx`);}
 mealDate.value=localDay(new Date());mealMonth.value=mealDate.value.slice(0,7);mealRender();
 const goBefore526=go;go=function(p){if(mealDirty526&&document.getElementById('meal').classList.contains('active')&&p!=='meal'){if(!confirm('晚餐尚未儲存，確定離開？'))return;mealDirty526=false;}goBefore526(p);if(p==='meal'&&!mealDirty526)mealRender();};
+
+// V5.2.9 家長互動備註、常用事務及每日注意事項。
+// 新欄位沿用原本 Supabase JSON 行政資料，不修改 SQL。
+function parentCare529(student){
+ const raw=student?.parentCare529;
+ return {level:['互動良好','一般','需特別留意'].includes(raw?.level)?raw.level:'',note:typeof raw?.note==='string'?raw.note:''};
+}
+function parentCell529(s){
+ const p=parentCare529(s);
+ if(!p.level&&!p.note)return '<span class="muted">尚未記錄</span>';
+ return '<details><summary>'+esc(p.level||'有備註')+(p.note?'・查看':'')+'</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-width:280px">'+esc(p.note||'尚無文字備註')+'</div></details>';
+}
+function workRows529(key){return Array.isArray(data[key])?data[key]:[];}
+function workId529(rows){return rows.reduce((max,r)=>Number.isSafeInteger(Number(r.id))?Math.max(max,Number(r.id)):max,Date.now())+1;}
+function workDay529(){return el('workDate529').value||localDay(new Date());}
+function workToday529(){el('workDate529').value=localDay(new Date());changeWorkDate529();}
+function workDateValid529(day){return /^\d{4}-\d{2}-\d{2}$/.test(day)&&!Number.isNaN(Date.parse(day+'T00:00:00Z'))&&new Date(day+'T00:00:00Z').toISOString().slice(0,10)===day;}
+function workStamp529(){return localStamp(new Date()).replace('T',' ');}
+function workActor529(){return identity.name||'';}
+function workField529(id){return el(id).value.trim();}
+function workRead529(key,id){return workRows529(key).find(r=>Number(r.id)===Number(id));}
+function workWrite529(key,rows,message){
+ const previous=data,draft={...data,[key]:rows};
+ data=draft;
+ try{save();}catch(e){
+  // 若連重新讀取雲端都失敗，先回到操作前畫面，避免殘留未確認的變更。
+  if(data===draft){data=previous;try{refresh();}catch{}}
+  return false;
+ }
+ toast(message);return true;
+}
+function workButton529(action,id,label,style='secondary'){
+ return Number.isSafeInteger(Number(id))?`<button class="${style} tiny" onclick="${action}(${Number(id)})">${label}</button>`:'';
+}
+function workMeta529(row){
+ return [row.updatedBy,row.updatedAt].filter(Boolean).map(esc).join('｜');
+}
+function clearSop529(){
+ el('sopId529').value='';el('sopCategory529').value='點名與接送';
+ ['sopTitle529','sopSteps529','sopNote529'].forEach(k=>el(k).value='');
+ el('sopSave529').textContent='新增常用事務';
+}
+function saveSop529(){
+ const id=Number(workField529('sopId529')),title=workField529('sopTitle529'),category=workField529('sopCategory529'),steps=workField529('sopSteps529'),note=workField529('sopNote529');
+ if(!title||(!steps&&!note))return toast('請填寫事務名稱與處理步驟或注意事項');
+ if(title.length>100||steps.length>3000||note.length>3000)return toast('文字超過長度限制');
+ const rows=workRows529('workSops529'),old=id?workRead529('workSops529',id):null;
+ if(id&&!old)return toast('找不到要修改的事務，請重新整理');
+ const record={...(old||{}),id:old?.id??workId529(rows),title,category,steps,note,updatedAt:workStamp529(),updatedBy:workActor529()};
+ const next=old?rows.map(r=>r===old?record:r):[...rows,record];
+ if(workWrite529('workSops529',next,'常用事務已儲存'))clearSop529();
+}
+function editSop529(id){
+ const row=workRead529('workSops529',id);if(!row)return;
+ el('sopId529').value=row.id;el('sopTitle529').value=row.title||'';el('sopCategory529').value=row.category||'其他';
+ if(!el('sopCategory529').value)el('sopCategory529').value='其他';
+ el('sopSteps529').value=row.steps||'';el('sopNote529').value=row.note||'';
+ el('sopSave529').textContent='儲存修改';el('sopTitle529').focus();
+}
+function removeSop529(id){
+ const row=workRead529('workSops529',id);if(!row||!confirm('確定刪除這項常用事務？已帶入每日注意事項的內容仍會保留。'))return;
+ if(workWrite529('workSops529',workRows529('workSops529').filter(r=>r!==row),'常用事務已刪除')&&Number(el('sopId529').value)===id)clearSop529();
+}
+function renderSops529(){
+ const words=workField529('sopSearch529').toLowerCase(),category=el('sopFilter529').value,all=workRows529('workSops529');
+ const rows=all.filter(r=>(category==='全部'||r.category===category)&&[r.title,r.category,r.steps,r.note].join(' ').toLowerCase().includes(words));
+ el('sopList529').innerHTML=rows.map(r=>`<div class="fileitem" style="align-items:flex-start"><div style="min-width:0;flex:1"><strong>${esc(r.title)}</strong><small>${esc(r.category||'其他')}</small>${r.steps?`<div style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><strong>處理步驟</strong>\n${esc(r.steps)}</div>`:''}${r.note?`<div style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><strong>注意事項</strong>\n${esc(r.note)}</div>`:''}<small>${workMeta529(r)}</small></div><div class="right" style="flex-wrap:wrap">${workButton529('copySop529',r.id,'帶入當日')}${workButton529('editSop529',r.id,'修改')}${workButton529('removeSop529',r.id,'刪除','danger')}</div></div>`).join('')||'<div class="empty">沒有符合的常用事務</div>';
+}
+// 可自行選擇加入範例，未自動建立任何正式紀錄。
+function seedSops529(){
+ const examples=[
+  ['點名與接送','學生進班／請假確認','依當日名單確認進班狀況並更新點名。','預計未進班和實際未到要分開確認；尚未確認者先聯繫。'],
+  ['點名與接送','放學接送確認','依接送名單確認接送安排並記錄已接走。','有異動時依班方規範確認授權接送人，不自行放行。'],
+  ['課務','英文、數學及外師課提醒','查看今日課表，提醒學生準備教材及上下課。','臨時調課要同步通知相關老師並更新課表。'],
+  ['餐點','晚餐訂餐與價格確認','確認當日訂餐人數，填寫各學生餐價。','先確認餐點需求及既有飲食注意事項，實際金額核對後儲存。'],
+  ['收費','學費與繳費紀錄','查詢帳單、記錄實際收款與繳費方式。','帳單異動由員工送審，老闆確認後生效。'],
+  ['行政文件','行政表單與文件整理','開啟行政文件頁，確認所需表單已更新。','涉及學生或家長資料的文件不公開分享。'],
+  ['環境與安全','閉班交接與環境檢查','整理尚未完成的事項、記錄交班並依班方規範檢查環境。','確認學生接送狀況；重要或緊急事項依班方流程交接。']
+ ];
+ const rows=workRows529('workSops529');
+ let id=workId529(rows)-1;
+ const added=examples.filter(x=>!rows.some(r=>r.title===x[1])).map(([category,title,steps,note])=>({id:++id,category,title,steps,note,updatedAt:workStamp529(),updatedBy:workActor529()}));
+ if(!added.length)return toast('範例已存在，不重複新增');
+ if(confirm('加入 '+added.length+' 項未存在的常用事務範例？可自行修改。'))workWrite529('workSops529',[...rows,...added],'已加入常用事務範例');
+}
+function clearDailyWork529(){
+ el('workId529').value='';el('workTitle529').value='';el('workNote529').value='';
+ el('workPriority529').value='一般';el('workSave529').textContent='新增注意事項';
+}
+function changeWorkDate529(){
+ const old=el('workDate529').dataset.previous||localDay(new Date());
+ const day=el('workDate529').value;
+ if(!workDateValid529(day)){el('workDate529').value=old;return toast('請選擇有效日期');}
+ if(day!==old&&(workField529('workTitle529')||workField529('workNote529')||workField529('workId529'))){
+  if(!confirm('切換日期將清空尚未儲存的每日事項，確定切換？')){el('workDate529').value=old;return;}
+  clearDailyWork529();
+ }
+ el('workDate529').dataset.previous=day;renderDailyWork529();
+}
+function copySop529(id){
+ const row=workRead529('workSops529',id);if(!row)return;
+ if((workField529('workTitle529')||workField529('workNote529')||workField529('workId529'))&&!confirm('將常用事務帶入會取代目前尚未儲存的每日表單，確定？'))return;
+ clearDailyWork529();el('workTitle529').value=row.title||'';
+ el('workNote529').value=[row.steps?'處理步驟：\n'+row.steps:'',row.note?'注意事項：\n'+row.note:''].filter(Boolean).join('\n\n');
+ el('workTitle529').focus();toast('已帶入 '+workDay529()+' 表單，請確認後儲存');
+}
+function saveDailyWork529(){
+ const date=workDay529(),id=Number(workField529('workId529')),title=workField529('workTitle529'),note=workField529('workNote529'),priority=el('workPriority529').value==='重要'?'重要':'一般';
+ if(!workDateValid529(date))return toast('請選擇有效日期');
+ if(!title)return toast('請填寫每日注意事項名稱');
+ if(title.length>100||note.length>6100)return toast('文字超過長度限制');
+ const rows=workRows529('dailyWork529'),old=id?workRead529('dailyWork529',id):null;
+ if(id&&(!old||old.date!==date))return toast('找不到該日期的事項，請取消修改後再試');
+ const record={...(old||{}),id:old?.id??workId529(rows),date,title,note,priority,done:!!old?.done,updatedAt:workStamp529(),updatedBy:workActor529()};
+ if(workWrite529('dailyWork529',old?rows.map(r=>r===old?record:r):[...rows,record],'每日注意事項已儲存'))clearDailyWork529();
+}
+function editDailyWork529(id){
+ const row=workRead529('dailyWork529',id);if(!row||row.date!==workDay529())return;
+ el('workId529').value=row.id;el('workTitle529').value=row.title||'';el('workNote529').value=row.note||'';
+ el('workPriority529').value=row.priority==='重要'?'重要':'一般';el('workSave529').textContent='儲存修改';el('workTitle529').focus();
+}
+function toggleDailyWork529(id){
+ const rows=workRows529('dailyWork529'),row=workRead529('dailyWork529',id);if(!row||row.date!==workDay529())return;
+ const done=!row.done;
+ workWrite529('dailyWork529',rows.map(r=>r===row?{...r,done,updatedBy:workActor529(),updatedAt:workStamp529()}:r),done?'已標記完成':'已恢復未完成');
+}
+function removeDailyWork529(id){
+ const row=workRead529('dailyWork529',id);if(!row||row.date!==workDay529()||!confirm('確定刪除這項每日注意事項？'))return;
+ if(workWrite529('dailyWork529',workRows529('dailyWork529').filter(r=>r!==row),'每日事項已刪除')&&Number(el('workId529').value)===id)clearDailyWork529();
+}
+function dailyRows529(day){
+ return workRows529('dailyWork529').filter(r=>r.date===day).slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||Number(b.priority==='重要')-Number(a.priority==='重要')||Number(a.id)-Number(b.id));
+}
+function renderDailyWork529(){
+ const day=workDay529(),rows=dailyRows529(day),complete=rows.filter(r=>r.done).length,filter=el('workFilter529').value;
+ el('workSummary529').textContent=`${day}｜共 ${rows.length} 項・未完成 ${rows.length-complete} 項・已完成 ${complete} 項`;
+ el('workList529').innerHTML=rows.filter(r=>filter==='全部'||(filter==='已完成'?!!r.done:!r.done)).map(r=>`<div class="fileitem" style="align-items:flex-start"><div style="flex:1;min-width:0"><strong style="${r.done?'text-decoration:line-through;':''}">${esc(r.title)}</strong> <span class="pill ${r.done?'':r.priority==='重要'?'leave':'no'}">${r.done?'已完成':r.priority==='重要'?'重要・未完成':'未完成'}</span>${r.note?`<div style="margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.note)}</div>`:''}<small>${workMeta529(r)}</small></div><div class="right" style="flex-wrap:wrap">${workButton529('toggleDailyWork529',r.id,r.done?'恢復未完成':'標記完成')}${workButton529('editDailyWork529',r.id,'修改')}${workButton529('removeDailyWork529',r.id,'刪除','danger')}</div></div>`).join('')||'<div class="empty">沒有符合條件的每日注意事項</div>';
+ const dates=[...new Set(workRows529('dailyWork529').map(r=>r.date).filter(workDateValid529))].sort().reverse();
+ el('workHistory529').innerHTML='<option value="">快速查看有紀錄的日期</option>'+dates.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+}
+function pickWorkHistory529(){
+ const day=el('workHistory529').value;if(!day)return;
+ el('workDate529').value=day;changeWorkDate529();el('workHistory529').value='';
+}
+function renderHomeWork529(){
+ const rows=dailyRows529(localDay(new Date())),open=rows.filter(r=>!r.done);
+ el('homeWorkCount529').textContent='今日 '+rows.length+' 項｜未完成 '+open.length+' 項';
+ el('homeWorkList529').innerHTML=open.length?open.slice(0,5).map(r=>`<div class="fileitem"><strong>${r.priority==='重要'?'⚠️ ':''}${esc(r.title)}</strong><small>${r.priority==='重要'?'重要':'待處理'}</small></div>`).join('')+(open.length>5?`<p class="muted">另有 ${open.length-5} 項待處理</p>`:''):'<div class="empty">今日目前沒有未完成的注意事項</div>';
+}
+function openTodayWork529(){
+ go('deskWork529');
+ if(document.getElementById('deskWork529').classList.contains('active'))workToday529();
+}
+function renderWork529(){
+ if(!el('workDate529').value){el('workDate529').value=localDay(new Date());el('workDate529').dataset.previous=el('workDate529').value;}
+ renderSops529();renderDailyWork529();renderHomeWork529();
+}
