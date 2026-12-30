@@ -17,8 +17,24 @@ const weekdayNames524=['日','一','二','三','四','五','六'];
 function offDays524(s){return Array.isArray(s?.offDays)?[...new Set(s.offDays.filter(n=>Number.isInteger(n)&&n>=0&&n<=6))]:[];}
 function scheduledOff524(s,day){return !!s&&active52(s)&&offDays524(s).includes(new Date(day+'T12:00:00').getDay());}
 function setOffDays524(s){document.querySelectorAll('#stuOffDays input').forEach(x=>x.checked=offDays524(s).includes(Number(x.value)));}
+// V5.2.12 通常接送人員（複選）；僅供日常辨認，不代表接送授權。
+function usualPickup5212(s){
+ const allowed=['爸爸','媽媽','爺爺','奶奶','外公','阿姨','叔叔','哥哥'];
+ const raw=Array.isArray(s?.usualPickupRoles)?s.usualPickupRoles:[];
+ return allowed.filter(role=>raw.includes(role));
+}
+function setUsualPickup5212(s){
+ const roles=usualPickup5212(s);
+ document.querySelectorAll('#stuUsualPickup5212 input[type="checkbox"]').forEach(x=>x.checked=roles.includes(x.value));
+}
+function readUsualPickup5212(){
+ return usualPickup5212({usualPickupRoles:[...document.querySelectorAll('#stuUsualPickup5212 input[type="checkbox"]:checked')].map(x=>x.value)});
+}
+function pickupText5212(s){
+ return usualPickup5212(s).join('、')||'未設定';
+}
 function resetStudentForm(){
- setOffDays524(null);
+ setOffDays524(null);setUsualPickup5212(null);
  ['stuEditId','stuName','stuPhone','stuNote','stuParentNote529'].forEach(k=>document.getElementById(k).value='');
  el('stuParentLevel529').value='';
  stuStatus.value='在學';stuGroups.value='';stuGrade.value='';stuEnglish.value='false';toggleEnglishLevel();stuMath.value='false';stuForeign.value='無';
@@ -30,7 +46,7 @@ function addStudent(){
  const parent=parentCare529({parentCare529:{level:el('stuParentLevel529').value,note:el('stuParentNote529').value.trim()}});
  if(parent.note.length>1000)return toast('家長備註限 1000 字');
  if(data.students.some(s=>s.name===name&&s.id!==id))return toast('已有同名學生，請確認');
- let record={name,grade,offDays:[...document.querySelectorAll('#stuOffDays input:checked')].map(x=>Number(x.value)),status:stuStatus.value,groups:stuGroups.value.split(',').map(x=>x.trim()).filter(Boolean),english:stuEnglish.value==='true',englishLevel:stuEnglish.value==='true'?stuEnglishLevel.value:'',math:stuMath.value==='true',foreign:stuForeign.value,phone:stuPhone.value.trim(),note:stuNote.value.trim(),parentCare529:parent};
+ let record={name,grade,offDays:[...document.querySelectorAll('#stuOffDays input:checked')].map(x=>Number(x.value)),status:stuStatus.value,groups:stuGroups.value.split(',').map(x=>x.trim()).filter(Boolean),english:stuEnglish.value==='true',englishLevel:stuEnglish.value==='true'?stuEnglishLevel.value:'',math:stuMath.value==='true',foreign:stuForeign.value,phone:stuPhone.value.trim(),note:stuNote.value.trim(),parentCare529:parent,usualPickupRoles:readUsualPickup5212()};
  if(id){let s=data.students.find(x=>x.id===id);if(!s)return toast('找不到學生資料');Object.assign(s,record)}
  else data.students.push({id:Date.now(),...record});
  save();resetStudentForm();toast(id?'學生資料已修改':'學生已新增');
@@ -40,7 +56,7 @@ function editStudent(id){
  stuStatus.value=s.status||'在學';stuGroups.value=(s.groups||[]).join(',');stuEditId.value=s.id;stuName.value=s.name;stuGrade.value=s.grade;
  if(stuGrade.value!==s.grade){stuGrade.add(new Option(s.grade,s.grade));stuGrade.value=s.grade}
  stuEnglish.value=String(!!s.english);toggleEnglishLevel();stuEnglishLevel.value=englishLevel(s);stuMath.value=String(!!s.math);stuForeign.value=s.foreign||'無';
- stuPhone.value=s.phone||'';stuNote.value=s.note||'';setOffDays524(s);
+ stuPhone.value=s.phone||'';stuNote.value=s.note||'';setOffDays524(s);setUsualPickup5212(s);
  const parent=parentCare529(s);el('stuParentLevel529').value=parent.level;el('stuParentNote529').value=parent.note;
  studentFormTitle.textContent='修改學生資料';studentSaveBtn.textContent='儲存修改';studentCancelBtn.style.display='inline-block';
  document.getElementById('students').scrollIntoView({behavior:'smooth'});
@@ -53,12 +69,12 @@ function delStudent(id){
 }
 function renderStudents(){
  let q=(stuSearch.value||'').toLowerCase(),g=stuGradeFilter.value;
- let ef=englishLevelFilter.value,pf=el('stuParentFilter529').value;let a=data.students.filter(s=>{const p=parentCare529(s);return (s.name+s.grade+(s.note||'')+englishLevel(s)+p.level+p.note).toLowerCase().includes(q)&&(g==='全部'||s.grade===g)&&(ef==='all'||ef==='none'&&!s.english||ef==='unset'&&s.english&&!englishLevel(s)||ef===englishLevel(s))&&(pf==='全部'||(pf==='尚未記錄'?!p.level&&!p.note:pf==='未分類'?!p.level&&!!p.note:p.level===pf));});englishPromotion.innerHTML=Array.from({length:7},(_,i)=>{let l='P'+(i+1),n=data.students.filter(s=>englishLevel(s)===l).length;return `<button class="secondary" ${i===6||!n?'disabled':''} onclick="promoteEnglish('${l}')">${l}班 ${n}人｜${i===6?'最高級數':'升至 P'+(i+2)}</button>`}).join('');
+ let ef=englishLevelFilter.value,pf=el('stuParentFilter529').value;let a=data.students.filter(s=>{const p=parentCare529(s);return (s.name+s.grade+(s.note||'')+englishLevel(s)+p.level+p.note+usualPickup5212(s).join('、')).toLowerCase().includes(q)&&(g==='全部'||s.grade===g)&&(ef==='all'||ef==='none'&&!s.english||ef==='unset'&&s.english&&!englishLevel(s)||ef===englishLevel(s))&&(pf==='全部'||(pf==='尚未記錄'?!p.level&&!p.note:pf==='未分類'?!p.level&&!!p.note:p.level===pf));});englishPromotion.innerHTML=Array.from({length:7},(_,i)=>{let l='P'+(i+1),n=data.students.filter(s=>englishLevel(s)===l).length;return `<button class="secondary" ${i===6||!n?'disabled':''} onclick="promoteEnglish('${l}')">${l}班 ${n}人｜${i===6?'最高級數':'升至 P'+(i+2)}</button>`}).join('');
  stuCount.textContent=data.students.length;
  englishCount.textContent=data.students.filter(s=>s.english).length;
  mathCount.textContent=data.students.filter(s=>s.math).length;
  foreignCount.textContent=data.students.filter(s=>s.foreign&&s.foreign!=='無').length;
- stuTable.innerHTML=a.length?a.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.grade)}<small>${esc(s.status||'在學')} ${esc((s.groups||[]).join('、'))}</small></td><td><span class="pill ${s.english?'':'no'}">${s.english?(englishLevel(s)||'有／尚未分班'):'無'}</span></td><td><span class="pill ${s.math?'':'no'}">${s.math?'有':'無'}</span></td><td><span class="pill ${s.foreign&&s.foreign!=='無'?'':'no'}">${esc(s.foreign||'無')}</span></td><td>${esc(s.phone||'')}</td><td>${esc(s.note||'')}${offDays524(s).length?'<small>固定未進班：'+offDays524(s).map(n=>'週'+weekdayNames524[n]).join('、')+'</small>':''}</td><td>${parentCell529(s)}</td><td><div class="right"><button class="secondary tiny" onclick="editStudent(${Number(s.id)})">修改</button><button class="danger tiny" onclick="delStudent(${Number(s.id)})">刪除</button></div></td></tr>`).join(''):'<tr><td colspan="9" class="empty">目前沒有符合條件的學生</td></tr>';
+ stuTable.innerHTML=a.length?a.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.grade)}<small>${esc(s.status||'在學')} ${esc((s.groups||[]).join('、'))}</small></td><td><span class="pill ${s.english?'':'no'}">${s.english?(englishLevel(s)||'有／尚未分班'):'無'}</span></td><td><span class="pill ${s.math?'':'no'}">${s.math?'有':'無'}</span></td><td><span class="pill ${s.foreign&&s.foreign!=='無'?'':'no'}">${esc(s.foreign||'無')}</span></td><td>${esc(s.phone||'')}</td><td>${esc(s.note||'')}${offDays524(s).length?'<small>固定未進班：'+offDays524(s).map(n=>'週'+weekdayNames524[n]).join('、')+'</small>':''}</td><td>${parentCell529(s)}</td><td>${esc(pickupText5212(s))}</td><td><div class="right"><button class="secondary tiny" onclick="editStudent(${Number(s.id)})">修改</button><button class="danger tiny" onclick="delStudent(${Number(s.id)})">刪除</button></div></td></tr>`).join(''):'<tr><td colspan="10" class="empty">目前沒有符合條件的學生</td></tr>';
  let selected=attStudent.value;
  attStudent.innerHTML=data.students.map(s=>`<option value="${Number(s.id)}">${esc(s.name)}${s.grade?'｜'+esc(s.grade):''}</option>`).join('');
  if(!data.students.length)attStudent.innerHTML='<option value="">請先新增學生</option>';
@@ -170,7 +186,7 @@ setInterval(checkSchedule,1000);
 function initV2(){if(!Array.isArray(data.pickups))data.pickups=[];if(!Array.isArray(data.contacts))data.contacts=[];}
 function nextId(rows){return Math.max(Date.now(),...rows.map(r=>Number(r.id)||0))+1;}
 function optionsFor(values,current){return values.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('');}
-function renderDaily(){initV2();let day=dailyDate.value||localDay(new Date());let rows=data.students.filter(s=>active52(s)||data.attendance.some(x=>x.sid===s.id&&x.date===day)||data.pickups.some(x=>x.sid===s.id&&x.date===day)).map(s=>{let a=data.attendance.find(x=>x.sid===s.id&&x.date===day),p=data.pickups.find(x=>x.sid===s.id&&x.date===day),off=scheduledOff524(s,day);return `<tr data-sid="${Number(s.id)}"><td>${esc(s.name)}${off?'<small>固定未進班</small>':''}</td><td>${esc(s.grade)}</td><td><select class="daily-att">${['未登記','出席','請假','未到'].map(v=>`<option value="${esc(v)}" ${v===(a?.status||(off?'未到':'未登記'))?'selected':''}>${esc(v==='出席'?'進班':v==='未到'?'未進班':v)}</option>`).join('')}</select></td><td><select class="daily-pick">${optionsFor(['未登記','已到班','已接走'],p?.status||'未登記')}</select></td><td><input class="daily-note" value="${esc(p?.note||'')}"></td></tr>`});dailyRows.innerHTML=rows.join('')||'<tr><td colspan="5" class="empty">請先建立學生名冊</td></tr>';let ps=data.pickups.filter(x=>x.date===day);dailySummary.textContent=`已到班 ${ps.filter(x=>x.status==='已到班').length} 人｜已接走 ${ps.filter(x=>x.status==='已接走').length} 人（已儲存紀錄）｜固定未進班 ${data.students.filter(s=>scheduledOff524(s,day)).length} 人（排程）`;}
+function renderDaily(){initV2();let day=dailyDate.value||localDay(new Date());let rows=data.students.filter(s=>active52(s)||data.attendance.some(x=>x.sid===s.id&&x.date===day)||data.pickups.some(x=>x.sid===s.id&&x.date===day)).map(s=>{let a=data.attendance.find(x=>x.sid===s.id&&x.date===day),p=data.pickups.find(x=>x.sid===s.id&&x.date===day),off=scheduledOff524(s,day);return `<tr data-sid="${Number(s.id)}"><td>${esc(s.name)}${off?'<small>固定未進班</small>':''}</td><td>${esc(s.grade)}</td><td><select class="daily-att">${['未登記','出席','請假','未到'].map(v=>`<option value="${esc(v)}" ${v===(a?.status||(off?'未到':'未登記'))?'selected':''}>${esc(v==='出席'?'進班':v==='未到'?'未進班':v)}</option>`).join('')}</select></td><td>${esc(pickupText5212(s))}</td><td><select class="daily-pick">${optionsFor(['未登記','已到班','已接走'],p?.status||'未登記')}</select></td><td><input class="daily-note" value="${esc(p?.note||'')}"></td></tr>`});dailyRows.innerHTML=rows.join('')||'<tr><td colspan="6" class="empty">請先建立學生名冊</td></tr>';let ps=data.pickups.filter(x=>x.date===day);dailySummary.textContent=`已到班 ${ps.filter(x=>x.status==='已到班').length} 人｜已接走 ${ps.filter(x=>x.status==='已接走').length} 人（已儲存紀錄）｜固定未進班 ${data.students.filter(s=>scheduledOff524(s,day)).length} 人（排程）`;}
 function bulkPresent(){dailyRows.querySelectorAll('.daily-att').forEach(x=>{if(x.value==='未登記'&&!scheduledOff524(data.students.find(s=>s.id===Number(x.closest('tr').dataset.sid)),dailyDate.value))x.value='出席'});}
 function saveDaily(){let date=dailyDate.value;if(!date)return toast('請選擇日期');initV2();for(let row of dailyRows.querySelectorAll('tr[data-sid]')){let sid=Number(row.dataset.sid),status=row.querySelector('.daily-att').value,pick=row.querySelector('.daily-pick').value,note=row.querySelector('.daily-note').value.trim();let a=data.attendance.find(x=>x.sid===sid&&x.date===date);if(status==='未登記'){if(a)data.attendance=data.attendance.filter(x=>x!==a)}else if(a){if(a.status!==status)a.status=status;}else data.attendance.push({id:nextId(data.attendance),sid,date,status,season:dailySeason.value});let p=data.pickups.find(x=>x.sid===sid&&x.date===date);if(pick==='未登記'&&!note){if(p)data.pickups=data.pickups.filter(x=>x!==p)}else if(p)Object.assign(p,{status:pick,note});else data.pickups.push({id:nextId(data.pickups),sid,date,status:pick,note});}save();toast('每日紀錄已儲存');}
 // V3: independent booking, dinner, timetable, folders, handover and preferences.
@@ -195,12 +211,58 @@ function renderShift(){initV3();let r=data.shifts.find(x=>x.date===el('shiftDate
 function writeShift(remove=false){let date=el('shiftDate').value,teacher=el('shiftTeacher').value,text=el('shiftText').value; if(!date||(!remove&&!text.trim()))return shiftStatus('請填寫日期及交班事項');let btn=el('shiftSaveBtn');btn.disabled=true;try{initV3();let next={...data,shifts:data.shifts.filter(x=>x.date!==date)};if(!remove)next.shifts.push({date,teacher,text});cloudPost('/api/data',next);data=next;try{data=loadData();initV3();renderShift();let r=data.shifts.find(x=>x.date===date);if(remove?!!r:(!r||r.teacher!==teacher||r.text!==text))throw Error('雲端紀錄與本次操作不一致');shiftStatus(remove?'已刪除當日紀錄（雲端確認）':'已儲存當日交班（雲端確認）',true);toast(remove?'已刪除':'交班已儲存')}catch(e){shiftStatus('已送出，但無法確認最新雲端紀錄：'+e.message)}}catch(e){shiftStatus('儲存失敗：'+e.message+'。請先複製交班內容，再重新整理。');el('shiftTeacher').value=teacher;el('shiftText').value=text}finally{btn.disabled=false}}
 function saveShift(){writeShift()}
 function deleteShift(){if(confirm('刪除當日交班？'))writeShift(true)}
-function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.brand5210===true&&typeof p.title==='string'&&p.title.trim()?p.title.trim():'櫃檯助手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value;document.title=customTitle.value;document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
-function savePrefs(){localStorage.setItem("desk-prefs-"+session.user.id,JSON.stringify({brand5210:true,title:customTitle.value.trim()||'櫃檯助手',theme:customTheme.value,font:customFont.value}));applyPrefs()}
+function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.brand5211===true&&typeof p.title==='string'&&p.title.trim()?p.title.trim():'櫃檯助手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value;document.title=customTitle.value;document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
+function savePrefs(){localStorage.setItem("desk-prefs-"+session.user.id,JSON.stringify({brand5211:true,title:customTitle.value.trim()||'櫃檯助手',theme:customTheme.value,font:customFont.value}));applyPrefs()}
 function apiPost(path,obj){return cloudPost(path,obj)}
 function changePassword(){let old=prompt('目前密碼'),password=prompt('新密碼（至少 8 字元）');if(old===null||password===null)return;try{apiPost('/api/password',{old,password});lockDesk()}catch(e){alert(e.message)}}
 function lockDesk(){window.deskLocked=true;dismissAlert();try{apiPost('/api/lock',{})}finally{location.replace("index.html")}}
-let lastAction=Date.now();for(let e of ['pointerdown','keydown'])document.addEventListener(e,()=>lastAction=Date.now());setInterval(()=>{if(Date.now()-lastAction>600000)lockDesk()},10000);
+// V5.2.13：閒置自動登出時間，每個登入帳號於本瀏覽器獨立記憶。
+const idleOptions5213=['10','30','60','120','never'];
+function idleKey5213(){return session?.user?.id?'desk-idle-'+session.user.id:null}
+function readIdle5213(){
+ const key=idleKey5213();if(!key)return '10';
+ try{const saved=localStorage.getItem(key);return idleOptions5213.includes(saved)?saved:'10'}catch{return '10'}
+}
+let idleTimeout5213=readIdle5213();
+let lastAction=Date.now();
+function renderIdle5213(){
+ const field=el('idleTimeout5213'),status=el('idleStatus5213');
+ if(field)field.value=idleTimeout5213;
+ if(status)status.textContent=idleTimeout5213==='never'?'目前設定：永不因閒置自動登出':'目前設定：閒置 '+idleTimeout5213+' 分鐘自動登出';
+}
+function saveIdle5213(){
+ if(window.deskLocked)return;
+ const field=el('idleTimeout5213'),key=idleKey5213(),next=field?.value;
+ if(!key||!idleOptions5213.includes(next))return toast('請選擇有效的登出時間');
+ if(next==='never'&&idleTimeout5213!=='never'&&!confirm('取消閒置自動登出後，離開座位時請手動鎖定，以免他人看到學生及家長資料。確定套用？')){
+  renderIdle5213();return;
+ }
+ try{localStorage.setItem(key,next)}catch{renderIdle5213();return toast('無法儲存登出時間，保留原設定。請確認瀏覽器允許網站儲存資料。')}
+ idleTimeout5213=next;lastAction=Date.now();renderIdle5213();toast('閒置登出時間已儲存');
+}
+function checkIdle5213(now=Date.now()){
+ if(window.deskLocked||idleTimeout5213==='never')return false;
+ if(now-lastAction>=Number(idleTimeout5213)*60000){lockDesk();return true}
+ return false;
+}
+function noteActivity5213(event){
+ if(window.deskLocked||event?.isTrusted===false)return;
+ const now=Date.now();
+ // 背景分頁計時器可能延遲；回來操作時先檢查是否已逾時。
+ if(checkIdle5213(now))return;
+ lastAction=now;
+}
+for(const eventName of ['pointerdown','pointermove','keydown','wheel','touchstart','touchmove','input','click']){
+ document.addEventListener(eventName,noteActivity5213,{capture:true,passive:true});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle5213()});
+window.addEventListener('pageshow',()=>checkIdle5213());
+window.addEventListener('storage',event=>{
+ const key=idleKey5213();if(!key||(event.key!==null&&event.key!==key))return;
+ idleTimeout5213=readIdle5213();renderIdle5213();checkIdle5213();
+});
+setInterval(()=>checkIdle5213(),10000);
+renderIdle5213();
 
 // V4: financial records are separate from shared administrative state.
 function apiGet(path){return cloudGet(path)}
