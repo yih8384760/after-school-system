@@ -68,9 +68,40 @@ function saveAttendance(){let sid=Number(attStudent.value),date=attDate.value;if
 function renderAttendance(){let fs=filterSeason.value,fm=filterMonth.value;let a=data.attendance.filter(x=>(fs==='全部'||x.season===fs)&&(!fm||x.date.startsWith(fm))).sort((x,y)=>y.date.localeCompare(x.date));aPresent.textContent=a.filter(x=>x.status==='出席').length;aLeave.textContent=a.filter(x=>x.status==='請假').length;aAbsent.textContent=a.filter(x=>x.status==='未到').length;attTable.innerHTML=a.length?a.map(x=>{let s=data.students.find(z=>z.id===x.sid);return `<tr><td>${x.date}</td><td>${esc(x.season)}</td><td>${esc(s?.name||'已刪除學生')}</td><td><span class="pill ${x.status==='請假'?'leave':x.status==='未到'?'no':''}">${x.status}</span></td><td><button class="danger tiny" onclick="delAttendance(${Number(x.id)})">刪除</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">目前沒有符合條件的紀錄</td></tr>'}
 function delAttendance(id){data.attendance=data.attendance.filter(x=>x.id!==id);save()}
 function exportAttendance(){downloadStudentXlsx([['日期','假期','學生','狀態'],...data.attendance.map(x=>[x.date,x.season,name52(x.sid),x.status])],'出席紀錄.xlsx')}
-function addFile(){let name=fileName.value.trim(),url=fileUrl.value.trim();if(!name||!url)return toast('請填寫檔案名稱及網址');try{if(!["http:","https:"].includes(new URL(url).protocol))throw Error()}catch{return toast('請輸入正確網址（需包含 https://）')}data.files.push({id:Date.now(),name,category:fileCategory.value,grade:fileGrade.value.trim(),url});fileName.value=fileGrade.value=fileUrl.value='';save();toast('連結已新增')}
-function renderFiles(){let f=fileFilter.value,a=data.files.filter(x=>f==='全部'||x.category===f);fileList.innerHTML=a.length?a.map(x=>`<div class="fileitem"><div><strong>📄 ${esc(x.name)}</strong><small>${esc(x.category)} ${x.grade?'｜'+esc(x.grade):''}</small></div><div class="right"><a class="secondary tiny" href="${esc(safeURL(x.url))}" target="_blank" rel="noopener">開啟</a><button class="danger tiny" onclick="delFile(${Number(x.id)})">刪除</button></div></div>`).join(''):'<div class="empty">尚未新增檔案連結</div>'}
-function delFile(id){data.files=data.files.filter(x=>x.id!==id);save()}
+// V5.2.8 行政文件：沿用原 files 陣列，只顯示行政文件，不移除其他分類。
+function googleFileURL528(value){
+ try{
+  const u=new URL(value);
+  return u.protocol==='https:'&&['drive.google.com','docs.google.com'].includes(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:'';
+ }catch{return '';}
+}
+function addFile(){
+ const name=fileName.value.trim(),inputURL=fileUrl.value.trim();
+ if(!name||!inputURL)return toast('請填寫檔案名稱及 Google 雲端硬碟網址');
+ const url=googleFileURL528(inputURL);
+ if(!url)return toast('請輸入有效的 Google 雲端硬碟或 Google 文件 HTTPS 連結');
+ data.files.push({id:nextId(data.files),name,category:'行政文件',grade:'',url});
+ save();
+ fileName.value=fileUrl.value='';
+ toast('行政文件連結已新增');
+}
+function renderFiles(){
+ const a=data.files.filter(x=>x.category==='行政文件');
+ fileList.innerHTML=a.length?a.map(x=>{
+  const url=safeURL(x.url),id=Number(x.id);
+  const open=url!=='#'?`<a class="secondary tiny" href="${esc(url)}" target="_blank" rel="noopener noreferrer">開啟</a>`:'<button class="secondary tiny" disabled title="原連結格式無效">開啟</button>';
+  const remove=Number.isSafeInteger(id)?`<button class="danger tiny" onclick="delFile(${id})">刪除</button>`:'<button class="danger tiny" disabled>刪除</button>';
+  return `<div class="fileitem"><div><strong>📄 ${esc(x.name)}</strong><small>行政文件</small></div><div class="right">${open}${remove}</div></div>`;
+ }).join(''):'<div class="empty">尚未新增行政文件連結</div>';
+}
+function delFile(id){
+ const index=data.files.findIndex(x=>x.category==='行政文件'&&Number(x.id)===id);
+ if(index===-1)return;
+ if(!confirm('確定刪除「'+data.files[index].name+'」的連結？不會刪除 Google 雲端硬碟中的原始檔案。'))return;
+ data.files.splice(index,1);
+ save();
+ toast('行政文件連結已刪除');
+}
 function addTodo(){let t=todoText.value.trim();if(!t)return toast('請輸入待辦內容');data.todos.push({id:Date.now(),text:t,date:todoDate.value,done:false});todoText.value='';save();toast('待辦已新增')}
 function toggleTodo(id){let x=data.todos.find(t=>t.id===id);if(x)x.done=!x.done;save()}
 function delTodo(id){data.todos=data.todos.filter(x=>x.id!==id);save()}
@@ -141,8 +172,11 @@ function saveDaily(){let date=dailyDate.value;if(!date)return toast('請選擇�
 // V3: independent booking, dinner, timetable, folders, handover and preferences.
 function initV3(){for(const k of ['bookings','classes','folders','shifts','classFired'])if(!Array.isArray(data[k]))data[k]=[];data.prefs=data.prefs||{};}
 function renderV3(){renderBooking();renderClasses();renderFolders();renderShift();applyPrefs();}
-function renderBooking(){let date=bookDate.value,rows=data.bookings.filter(x=>x.date===date);if(rows.length)bookSeason.value=rows[0].season;bookRows.innerHTML=data.students.filter(s=>active52(s)||rows.some(r=>r.sid===s.id)).map(s=>{let r=rows.find(x=>x.sid===s.id);return `<tr data-sid="${Number(s.id)}"><td>${esc(s.name)}</td><td><select>${optionsFor(['未回覆','到班','不到班'],r?.status||'未回覆')}</select></td><td><select>${optionsFor(['未確認','訂餐','不訂餐'],r?.dinner||'未確認')}</select></td><td><input class="mealPrice" type="number" min="0" step="1" value="${r?.price==null?'':Number(r.price)}" placeholder="未填"></td></tr>`}).join('');let ordered=rows.filter(x=>x.dinner==='訂餐');bookSummary.textContent=`預約到班 ${rows.filter(x=>x.status==='到班').length} 人｜晚餐 ${ordered.length} 份｜已填金額 ${ordered.reduce((n,r)=>n+(r.price??0),0)} 元｜未填價格 ${ordered.filter(r=>r.price==null).length} 份`}
-function saveBooking(){if(!bookDate.value)return;let next=[];for(let r of bookRows.rows){let [a,b]=r.querySelectorAll('select'),raw=r.querySelector('.mealPrice').value,price=raw===''?null:Number(raw);if(price!==null&&(!Number.isSafeInteger(price)||price<0||price>100000000))return toast('餐價須為非負整數');if(b.value==='訂餐'&&price===null)return toast('請填寫每位訂餐學生的餐價（免費填0）');next.push({date:bookDate.value,season:bookSeason.value,sid:Number(r.dataset.sid),status:a.value,dinner:b.value,price:b.value==='訂餐'?price:null})}let ids=new Set(next.map(r=>r.sid));data.bookings=data.bookings.filter(x=>x.date!==bookDate.value||!ids.has(x.sid)).concat(next);save();toast('預約及餐價已儲存')}
+function bookingDates527(){let a=bookDate.value,b=bookEnd.value||a;if(!a||b<a)return [];let dates=[];let d=new Date(a+'T12:00:00Z');for(let i=0;i<370;i++,d.setUTCDate(d.getUTCDate()+1)){let k=d.toISOString().slice(0,10);if(k>b)return dates;if(!bookWeekdays.checked||![0,6].includes(d.getUTCDay()))dates.push(k);}return [];}
+function renderBooking(){let dates=bookingDates527(),keys=new Set(dates),rows=data.bookings.filter(r=>keys.has(r.date)&&r.season===bookSeason.value);bookRows.innerHTML=data.students.filter(s=>active52(s)||rows.some(r=>r.sid===s.id)).map(s=>{let a=rows.filter(r=>r.sid===s.id);return `<tr data-sid="${Number(s.id)}"><td>${esc(s.name)}</td><td>進班 ${a.filter(r=>r.status==='到班').length} 日／未進班 ${a.filter(r=>r.status==='不到班').length} 日</td><td><select><option value="">不變更</option><option value="到班">預計進班</option><option value="不到班">預計未進班</option><option value="未回覆">未回覆</option></select></td></tr>`}).join('');bookSummary.textContent=`選定 ${dates.length} 日｜預計進班 ${rows.filter(r=>r.status==='到班').length} 人次｜預計未進班 ${rows.filter(r=>r.status==='不到班').length} 人次`;}
+function bookAll(v){for(let r of bookRows.rows)r.querySelector('select').value=v;}
+function saveBooking(){let dates=bookingDates527(),edits=[...bookRows.rows].map(r=>({sid:Number(r.dataset.sid),status:r.querySelector('select').value})).filter(r=>r.status),season=bookSeason.value;if(!dates.length||!edits.length)return toast('請選擇有效日期區間及學生設定（最多369日）');if(!confirm(`確定更新 ${edits.length} 位學生、${dates.length} 日的預計出席？既有期間設定將被覆蓋，晚餐不變。`))return;try{let fresh=loadData(),list=fresh.bookings||[],map=new Map(list.map(r=>[r.date+'|'+r.sid,r]));for(let date of dates)for(let e of edits){let key=date+'|'+e.sid,old=map.get(key);if(old){old.status=e.status;old.season=season;}else{let r={date,sid:e.sid,status:e.status,season,dinner:'未確認',price:null};list.push(r);map.set(key,r);}}fresh.bookings=list;cloudPost('/api/data',fresh);data=loadData();refresh();bookStatus.textContent='已儲存並重新讀取雲端出席設定';}catch(e){bookStatus.textContent='儲存或確認失敗：'+e.message;}}
+function exportBooking527(){let keys=new Set(bookingDates527());downloadStudentXlsx([['日期','假期','學生','預計出席'],...data.bookings.filter(r=>keys.has(r.date)&&r.season===bookSeason.value).map(r=>[r.date,r.season,name52(r.sid),({'到班':'預計進班','不到班':'預計未進班'})[r.status]||'未回覆'])],'寒暑假出席.xlsx');}
 function renderClasses(){let old=classStudent.value;classStudent.innerHTML=data.students.map(s=>`<option value="${Number(s.id)}">${esc(s.name)}</option>`).join('');if(old)classStudent.value=old;classList.innerHTML=data.classes.slice().sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start)).map(c=>`<div class="fileitem"><div>${esc(data.students.find(s=>s.id===c.sid)?.name||'已刪除學生')}｜星期${esc('日一二三四五六'[c.day]||'')}｜${esc(c.subject)} ${esc(c.start)}–${esc(c.end)}｜${c.alert?'提醒':'不提醒'}</div><div><button onclick="editClass(${Number(c.id)})">修改</button> <button onclick="removeV3('classes',${Number(c.id)})">刪除</button></div></div>`).join('')}
 function clearClass(){classId.value='';classStart.value=classEnd.value='';classAlert.checked=true}
 function saveClass(){if(!classStudent.value||!classStart.value||!classEnd.value||classStart.value>=classEnd.value)return toast('請確認學生與起訖時間');let id=Number(classId.value)||nextId(data.classes),r={id,sid:Number(classStudent.value),subject:classSubject.value,day:Number(classDay.value),start:classStart.value,end:classEnd.value,alert:classAlert.checked};data.classes=data.classes.filter(x=>x.id!==id);data.classes.push(r);clearClass();save()}
@@ -157,7 +191,7 @@ function renderShift(){initV3();let r=data.shifts.find(x=>x.date===el('shiftDate
 function writeShift(remove=false){let date=el('shiftDate').value,teacher=el('shiftTeacher').value,text=el('shiftText').value; if(!date||(!remove&&!text.trim()))return shiftStatus('請填寫日期及交班事項');let btn=el('shiftSaveBtn');btn.disabled=true;try{initV3();let next={...data,shifts:data.shifts.filter(x=>x.date!==date)};if(!remove)next.shifts.push({date,teacher,text});cloudPost('/api/data',next);data=next;try{data=loadData();initV3();renderShift();let r=data.shifts.find(x=>x.date===date);if(remove?!!r:(!r||r.teacher!==teacher||r.text!==text))throw Error('雲端紀錄與本次操作不一致');shiftStatus(remove?'已刪除當日紀錄（雲端確認）':'已儲存當日交班（雲端確認）',true);toast(remove?'已刪除':'交班已儲存')}catch(e){shiftStatus('已送出，但無法確認最新雲端紀錄：'+e.message)}}catch(e){shiftStatus('儲存失敗：'+e.message+'。請先複製交班內容，再重新整理。');el('shiftTeacher').value=teacher;el('shiftText').value=text}finally{btn.disabled=false}}
 function saveShift(){writeShift()}
 function deleteShift(){if(confirm('刪除當日交班？'))writeShift(true)}
-function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.title||'安親班櫃台小幫手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value+' V5.2';document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
+function applyPrefs(){let p=JSON.parse(localStorage.getItem("desk-prefs-"+(session?.user?.id||""))||"{}");customTitle.value=p.title||'安親班櫃台小幫手';customTheme.value=p.theme||'blue';customFont.value=p.font||'15';document.querySelector('.brand h1').textContent=customTitle.value+' V5.2.8';document.body.style.fontSize=customFont.value+'px';let colors={blue:'#4778d8',green:'#36866a',purple:'#8060b7'};document.documentElement.style.setProperty('--blue',colors[customTheme.value]||colors.blue);document.querySelector('header').style.background=colors[customTheme.value]||colors.blue}
 function savePrefs(){localStorage.setItem("desk-prefs-"+session.user.id,JSON.stringify({title:customTitle.value.trim(),theme:customTheme.value,font:customFont.value}));applyPrefs()}
 function apiPost(path,obj){return cloudPost(path,obj)}
 function changePassword(){let old=prompt('目前密碼'),password=prompt('新密碼（至少 8 字元）');if(old===null||password===null)return;try{apiPost('/api/password',{old,password});lockDesk()}catch(e){alert(e.message)}}
@@ -201,7 +235,6 @@ function name52(id){return data.students.find(s=>s.id===id)?.name||String(id)}
 function promoteGrades(){let grades=['一年級','二年級','三年級','四年級','五年級','六年級'],group=data.students.filter(s=>active52(s)&&grades.includes(s.grade));if(!group.length||!confirm(`將 ${group.length} 位在學國小學生各升一級，六年級標記畢業？請勿重複執行。`))return;group.forEach(s=>{let i=grades.indexOf(s.grade);if(i===5)s.status='畢業';else s.grade=grades[i+1]});save()}
 function manageGroups(){let v=prompt('自訂班別清單，以逗號分隔',(data.courseGroups||[]).join(','));if(v===null)return;data.courseGroups=[...new Set(v.split(',').map(x=>x.trim()).filter(Boolean))];save();renderGroups52()}
 function renderGroups52(){groupOptions.replaceChildren(...(data.courseGroups||[]).map(x=>new Option(x,x)))}
-function fillDinnerPrice(){let v=prompt('當日訂餐學生的每份價格（元）');if(v===null||v.trim()===''||!Number.isSafeInteger(Number(v))||Number(v)<0)return;for(let r of bookRows.rows)if(r.querySelectorAll('select')[1].value==='訂餐')r.querySelector('.mealPrice').value=Number(v)}
 function exportDinner(){downloadStudentXlsx([['日期','學生','訂餐','價格'],...data.bookings.filter(r=>r.dinner==='訂餐').map(r=>[r.date,name52(r.sid),r.dinner,r.price??'未填'])],'晚餐紀錄.xlsx')}
 function dinner52(sid,month){let rows=data.bookings.filter(r=>r.sid===sid&&r.date.startsWith(month)&&r.dinner==='訂餐');if(rows.some(r=>r.price==null))throw Error('有舊晚餐未填價格，請先補登');return {days:rows.length,total:rows.reduce((n,r)=>n+r.price,0)}}
 function useDinner(){safeAction(()=>{let r=dinner52(Number(billStudent.value),billMonth.value);billDays.value=r.days;billDinner.value=r.total;previewBill()})}
